@@ -64,6 +64,12 @@ create trigger ao_votar
 alter table public.bugs  enable row level security;
 alter table public.votos enable row level security;
 
+-- Permissões da API: o site (papel "anon") só pode ler e cadastrar bugs
+-- e registrar votos. Sem estes GRANTs a API não enxerga as tabelas.
+grant usage on schema public to anon, authenticated;
+grant select, insert on public.bugs  to anon, authenticated;
+grant insert         on public.votos to anon, authenticated;
+
 drop policy if exists "todos leem bugs" on public.bugs;
 create policy "todos leem bugs" on public.bugs
   for select using (true);
