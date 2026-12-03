@@ -27,5 +27,10 @@ export function useBugs() {
     return store.ouvir(recarregar)
   }, [recarregar])
 
-  return { bugs, carregando, erro, recarregar }
+  // Muda um bug só na tela, antes do banco responder (voto otimista).
+  const ajustarLocal = useCallback((id: string, mudar: (b: Bug) => Bug) => {
+    setBugs((lista) => lista.map((b) => (b.id === id ? mudar(b) : b)))
+  }, [])
+
+  return { bugs, carregando, erro, recarregar, ajustarLocal }
 }

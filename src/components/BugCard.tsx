@@ -1,65 +1,101 @@
-// Uma "obra" da galeria: imagem (ou arte gerada), título, origem e voto.
+// Uma "obra" na parede do museu: moldura iluminada + plaquinha.
+// - Entra uma vez quando aparece na tela (whileInView, once).
+// - layout: quando a ordem muda (Recentes ↔ Ranking) o card desliza até o
+//   lugar novo em vez de teleportar (consistência espacial).
+// - layoutId na moldura: ao abrir, ela "voa" até a exposição em tela cheia.
 
+import { motion } from 'motion/react'
 import type { Bug } from '../lib/types'
+import { EASE_OUT, MOLA_LAYOUT } from '../lib/motion'
+import { BotaoVoto } from './BotaoVoto'
 import { Gravidade } from './Gravidade'
 
 type Props = {
   bug: Bug
-  posicao?: number // aparece no modo ranking
+  numero: number // nº da obra no acervo (ordem de chegada)
+  posicao?: number // lugar no ranking
+  coluna: number // coluna na grade, para o atraso da entrada
   jaVotou: boolean
   votando: boolean
   onVotar: (id: string) => void
+  onAbrir: (bug: Bug) => void
 }
 
-export function BugCard({ bug, posicao, jaVotou, votando, onVotar }: Props) {
+// Atrasos que encolhem por coluna (0 → 70 → 120ms): onda, não metrônomo.
+const ATRASO_COLUNA = [0, 0.07, 0.12]
+
+export function BugCard({ bug, numero, posicao, coluna, jaVotou, votando, onVotar, onAbrir }: Props) {
   return (
-    <article className="card" data-gravidade={bug.gravidade}>
-      <div className="card-moldura">
-        {bug.imagem_url ? (
-          <img src={bug.imagem_url} alt={`Print do bug: ${bug.titulo}`} loading="lazy" decoding="async" />
-        ) : (
-          // Sem imagem: uma "obra abstrata" com o código de erro do bug.
-          <div className="card-arte" aria-hidden="true">
-            <span>ERR_{String(bug.gravidade).padStart(2, '0')}</span>
-          </div>
-        )}
-        {posicao !== undefined && <span className="card-posicao">#{posicao}</span>}
-      </div>
+    <motion.article
+      layout="position"
+      className="obra"
+      data-gravidade={bug.gravidade}
+      initial={{ opacity: 0, y: 28 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '0px 0px -80px 0px' }}
+      transition={{
+        opacity: { duration: 0.6, ease: EASE_OUT, delay: ATRASO_COLUNA[coluna] ?? 0 },
+        y: { duration: 0.6, ease: EASE_OUT, delay: ATRASO_COLUNA[coluna] ?? 0 },
+        layout: MOLA_LAYOUT,
+      }}
+    >
+      {posicao !== undefined && (
+        <span className="posicao" data-lugar={posicao} aria-label={`${posicao}º lugar`}>
+          {posicao}
+        </span>
+      )}
 
-      <div className="card-corpo">
-        <p className="card-origem">{bug.origem}</p>
-        <h3 className="card-titulo">{bug.titulo}</h3>
-        <p className="card-descricao">{bug.descricao}</p>
+      <motion.div className="moldura" layoutId={`moldura-${bug.id}`} transition={MOLA_LAYOUT}>
+        <div className="moldura-tela">
+          <ArteDaObra bug={bug} />
+        </div>
+      </motion.div>
 
-        <div className="card-rodape">
-          <Gravidade nivel={bug.gravidade} />
-          <button
-            type="button"
-            className={`voto ${jaVotou ? 'votado' : ''}`}
-            onClick={() => onVotar(bug.id)}
-            disabled={jaVotou || votando}
-            aria-pressed={jaVotou}
-            aria-label={jaVotou ? `Você votou. ${bug.votos} votos` : `Votar como bizarro. ${bug.votos} votos`}
-          >
-            <span aria-hidden="true">{jaVotou ? '★' : '☆'}</span>
-            <span className="voto-numero">{bug.votos}</span>
+      <div className="placa">
+        <p className="placa-numero">
+          Obra nº {String(numero).padStart(3, '0')} · {bug.origem}
+        </p>
+        <h3 className="placa-titulo">
+          <button type="button" className="abrir-obra" onClick={() => onAbrir(bug)}>
+            {bug.titulo}
           </button>
+        </h3>
+        <p className="placa-descricao">{bug.descricao}</p>
+
+        <div className="placa-rodape">
+          <Gravidade nivel={bug.gravidade} />
+          <BotaoVoto
+            votos={bug.votos}
+            jaVotou={jaVotou}
+            votando={votando}
+            onVotar={() => onVotar(bug.id)}
+          />
         </div>
       </div>
-    </article>
+    </motion.article>
   )
 }
 
-// Esqueleto do card com o mesmo tamanho do real, para nada pular ao carregar.
+// Imagem enviada ou, sem imagem, uma "obra abstrata" com o código do erro.
+export function ArteDaObra({ bug }: { bug: Bug }) {
+  return bug.imagem_url ? (
+    <img src={bug.imagem_url} alt={`Print do bug: ${bug.titulo}`} loading="lazy" decoding="async" />
+  ) : (
+    <div className="arte" data-gravidade={bug.gravidade} aria-hidden="true">
+      <span>ERR_{String(bug.gravidade).padStart(2, '0')}</span>
+    </div>
+  )
+}
+
+// Esqueleto com o mesmo tamanho do card real: nada pula ao carregar.
 export function BugCardEsqueleto() {
   return (
-    <div className="card card-esqueleto" aria-hidden="true">
-      <div className="card-moldura" />
-      <div className="card-corpo">
+    <div className="obra obra-esqueleto" aria-hidden="true">
+      <div className="moldura" />
+      <div className="placa">
         <span className="linha curta" />
+        <span className="linha grossa" />
         <span className="linha" />
-        <span className="linha" />
-        <span className="linha media" />
       </div>
     </div>
   )

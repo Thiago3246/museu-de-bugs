@@ -1,16 +1,19 @@
 // Janela por cima da página. Fecha com Esc ou clicando fora.
 // Usa o <dialog> nativo do navegador, que já cuida do foco e do Esc.
+// A animação é CSS puro (index.css, .modal): escala 0.96→1 no PC e gaveta
+// subindo de baixo no celular, com saída pelo mesmo caminho.
 
 import { useEffect, useRef } from 'react'
 
 type Props = {
   aberto: boolean
   titulo: string
+  sobretitulo?: string
   onFechar: () => void
   children: React.ReactNode
 }
 
-export function Modal({ aberto, titulo, onFechar, children }: Props) {
+export function Modal({ aberto, titulo, sobretitulo, onFechar, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -30,12 +33,15 @@ export function Modal({ aberto, titulo, onFechar, children }: Props) {
     >
       <div className="modal-conteudo">
         <header className="modal-topo">
-          <h2 id="modal-titulo">{titulo}</h2>
+          <div>
+            {sobretitulo && <small>{sobretitulo}</small>}
+            <h2 id="modal-titulo">{titulo}</h2>
+          </div>
           <button type="button" className="modal-fechar" onClick={onFechar} aria-label="Fechar">
             ✕
           </button>
         </header>
-        {aberto && children}
+        {children}
       </div>
     </dialog>
   )
